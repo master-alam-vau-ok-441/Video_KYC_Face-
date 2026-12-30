@@ -1,34 +1,17 @@
-name: Build Virtual Webcam EXE
+from fastapi import FastAPI
+from app.backend.routers.process import router as unified_router
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ "main" ]
+# Initialize FastAPI app
+app = FastAPI(
+    title="Video KYC API",
+    description="Unified API for OCR and Face Matching in Video KYC",
+    version="1.0.0"
+)
 
-jobs:
-  build-vcam:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
+# Include the Unified Router
+app.include_router(unified_router, prefix="/results", tags=["Video KYC"])
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements_vcam.txt
-
-      - name: Build VirtualWebcamKYC.exe
-        run: |
-          pyinstaller --noconfirm --onefile --name VirtualWebcamKYC ^
-            --add-data "venv_placeholder;." 2>nul || pyinstaller --noconfirm --onefile --name VirtualWebcamKYC ^
-            --collect-all pyvirtualcam ^
-            virtual_webcam_kyc.py
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: VirtualWebcamKYC-Windows
-          path: dist/VirtualWebcamKYC.exe
+# Root endpoint (optional)
+@app.get("/")
+async def root():
+    return {"message": "Welcome to the Video KYC API"}
